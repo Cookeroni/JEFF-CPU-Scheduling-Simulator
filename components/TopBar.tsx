@@ -4,9 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, CircleHelp, Moon, PlaneTakeoff, Sun } from "lucide-react";
 import { ALGORITHMS, OTHER_ALGORITHMS, type Algorithm, type Sim } from "../lib/useSimulation";
 
-// UPDATED: Added more options here
-const ALGOS: Algorithm[] = ["FCFS", "SJF"];
-const COMING_SOON = ["SRTF", "Round Robin", "Priority"];
+const ALGOS = ["FCFS", "SJF", "SRTF", "Round Robin", "Priority"];
 const SHORTCUTS = [
   ["Space", "Play / pause"],
   ["← →", "Step back / forward"],
