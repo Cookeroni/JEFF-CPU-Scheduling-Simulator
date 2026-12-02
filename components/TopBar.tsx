@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CircleHelp, Moon, PlaneTakeoff, Sun } from "lucide-react";
+import { ALGORITHMS, type Algorithm, type Sim } from "../lib/useSimulation";
 
 const ALGOS = ["FCFS", "SJF", "SRTF", "Round Robin", "Priority"];
 const SHORTCUTS = [
@@ -20,7 +21,9 @@ function toggleTheme() {
   } catch {}
 }
 
-export default function TopBar() {
+const isReady = (name: string): name is Algorithm => (ALGORITHMS as readonly string[]).includes(name);
+
+export default function TopBar({ sim }: { sim: Sim }) {
   const [helpOpen, setHelpOpen] = useState(false);
 
   return (
@@ -38,8 +41,15 @@ export default function TopBar() {
       {/* algorithm switcher */}
       <nav className="mx-auto flex gap-1 overflow-x-auto rounded-xl bg-surface2 p-1 text-sm">
         {ALGOS.map((name) =>
-          name === "FCFS" ? (
-            <button key={name} className="rounded-lg bg-accent px-3 py-1 font-medium text-accent-fg shadow-sm">
+          isReady(name) ? (
+            <button
+              key={name}
+              onClick={() => sim.setAlgorithm(name)}
+              aria-pressed={sim.algorithm === name}
+              className={`whitespace-nowrap rounded-lg px-3 py-1 font-medium transition ${
+                sim.algorithm === name ? "bg-accent text-accent-fg shadow-sm" : "text-muted hover:text-fg"
+              }`}
+            >
               {name}
             </button>
           ) : (
