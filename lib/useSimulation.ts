@@ -7,6 +7,7 @@ import { computeRoundRobin, DEFAULT_QUANTUM } from "./roundrobin";
 import { computeLJF } from "./ljf";
 import { computeHRRN } from "./hrrn";
 import { computeLRTF } from "./lrtf";
+import { computeSJF } from "./sjf";
 import { eventsFromSegments, readyQueueAt, snapshotFromSegments } from "./timeline";
 import { APPS, appByName, type AppInfo } from "./apps";
 import { PRESETS } from "./presets";
@@ -20,7 +21,8 @@ export const SPEEDS = [
 
 export const MAX_PROCESSES = 10;
 
-export const ALGORITHMS = ["FCFS", "Round Robin", "Priority", "LJF", "HRRN", "LRTF"] as const;
+//export const ALGORITHMS = ["FCFS", "Round Robin", "Priority", "LJF", "HRRN", "LRTF"] as const;
+export const ALGORITHMS = ["FCFS", "SJF", "Round Robin", "Priority", "LJF", "HRRN", "LRTF"] as const;
 export type Algorithm = (typeof ALGORITHMS)[number];
 
 // Extra-credit algorithms, listed under "Other" in the top bar
@@ -34,6 +36,7 @@ export const DEFAULT_PRIORITY = 1;
 
 const INTERRUPTED_TEXT: Record<Algorithm, string> = {
   FCFS: "",
+  SJF:"",
   "Round Robin": "uses up its time slice and goes to the back of the ready queue",
   Priority: "is preempted by a higher-priority process and returns to the ready queue",
   LJF: "",
@@ -55,6 +58,7 @@ export function useSimulation() {
   const [hoverPid, setHoverPid] = useState<string | null>(null); // for cross-highlighting
 
   const { segments, results, totalTime } = useMemo(() => {
+    if (algorithm === "SJF") return computeSJF(processes);
     if (algorithm === "Round Robin") return computeRoundRobin(processes, quantum);
     if (algorithm === "Priority") return computePriorityPreemptive(processes);
     if (algorithm === "LJF") return computeLJF(processes);

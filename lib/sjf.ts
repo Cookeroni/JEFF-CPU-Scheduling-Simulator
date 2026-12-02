@@ -1,104 +1,56 @@
 // lib/sjf.ts
-// Pure non-preemptive SJF logic. No React in here, so it's easy to test and reuse.
+// Shortest Job First (non-preemptive). Pure logic, no React, so it is easy to test.
+//
+// Rule: whenever the CPU becomes free, pick the READY process with the smallest burst time
+// and let it run to completion. Nobody can interrupt it, even if a shorter job arrives.
+// Ties: smaller burst -> earlier arrival -> lower process number (P1 before P2).
+import type { Process, ProcessResult, Segment } from "./fcfs";
 
-export type Process = { pid: string; arrival: number; burst: number; app: string };
+const pidNumber = (pid: string) => parseInt(pid.replace(/\D/g, ""), 10) || 0;
 
-// pid === null means the CPU is idle
-export type Segment = { pid: string | null; start: number; end: number };
-
-export type ProcessResult = Process & {
-  start: number;
-  finish: number;
-  waiting: number; // start - arrival
-  turnaround: number; // finish - arrival
-};
-
-export type Status = "NOT_ARRIVED" | "READY" | "RUNNING" | "DONE";
-
-export type ProcessSnapshot = ProcessResult & {
-  status: Status;
-  remaining: number;
-};
-
-export type SimEvent = { time: number; order: number; text: string };
+function compare(a: Process, b: Process): number {
+  return a.burst - b.burst || a.arrival - b.arrival || pidNumber(a.pid) - pidNumber(b.pid);
+}
 
 /** Compute the full SJF schedule (non-preemptive). */
 export function computeSJF(processes: Process[]) {
-  // Keep original input order for deterministic tie-breaking
-  const remaining = processes.map((p, idx) => ({ p, idx }));
+  // Processes in the order they show up at the CPU
+  const upcoming = [...processes].sort((a, b) => a.arrival - b.arrival || pidNumber(a.pid) - pidNumber(b.pid));
   const segments: Segment[] = [];
   const results: ProcessResult[] = [];
+  let ready: Process[] = [];
   let time = 0;
+  let next = 0; // index of the next process in `upcoming` that has not arrived yet
 
-  while (remaining.length > 0) {
-    const ready = remaining.filter((item) => item.p.arrival <= time);
+  while (results.length < processes.length) {
+    // 1. Move everything that has arrived by now into the ready queue
+    while (next < upcoming.length && upcoming[next].arrival <= time) ready.push(upcoming[next++]);
 
+    // 2. Nothing ready: the CPU idles until the next arrival
     if (ready.length === 0) {
-      // Jump to the next arrival and record a CPU idle segment
-      const nextArrival = Math.min(...remaining.map((item) => item.p.arrival));
-      segments.push({ pid: null, start: time, end: nextArrival });
-      time = nextArrival;
+      const t = upcoming[next].arrival;
+      segments.push({ pid: null, start: time, end: t });
+      time = t;
       continue;
     }
 
-    // Pick shortest burst; break ties by arrival time, then input order
-    ready.sort(
-      (a, b) =>
-        a.p.burst - b.p.burst ||
-        a.p.arrival - b.p.arrival ||
-        a.idx - b.idx
-    );
+    // 3. Pick the shortest job and run it all the way through
+    ready.sort(compare);
+    const current = ready[0];
+    ready = ready.slice(1);
 
-    const chosen = ready[0];
-    const remIndex = remaining.findIndex((item) => item.idx === chosen.idx);
-    remaining.splice(remIndex, 1);
-
-    const { p } = chosen;
     const start = time;
-    const finish = start + p.burst;
-    segments.push({ pid: p.pid, start, end: finish });
+    const finish = start + current.burst;
+    segments.push({ pid: current.pid, start, end: finish });
     results.push({
-      ...p,
+      ...current,
       start,
       finish,
-      waiting: start - p.arrival,
-      turnaround: finish - p.arrival,
+      turnaround: finish - current.arrival,
+      waiting: start - current.arrival,
     });
     time = finish;
   }
 
   return { segments, results, totalTime: time };
-}
-
-/** State of every process at time t (after t time units have elapsed). */
-export function snapshotAt(results: ProcessResult[], t: number): ProcessSnapshot[] {
-  return results.map((r) => {
-    let status: Status;
-    let remainingBurst = r.burst;
-    if (t < r.arrival) status = "NOT_ARRIVED";
-    else if (t >= r.finish) {
-      status = "DONE";
-      remainingBurst = 0;
-    } else if (t >= r.start) {
-      status = "RUNNING";
-      remainingBurst = r.finish - t;
-    } else status = "READY";
-    return { ...r, status, remaining: remainingBurst };
-  });
-}
-
-/** Human-readable event log up to and including time t. */
-export function eventsUpTo(results: ProcessResult[], t: number): SimEvent[] {
-  const ev: SimEvent[] = [];
-  for (const r of results) {
-    ev.push({ time: r.arrival, order: 1, text: `${r.app} (${r.pid}) arrives and joins the ready queue` });
-    ev.push({ time: r.start, order: 2, text: `${r.app} (${r.pid}) is dispatched to the CPU` });
-    ev.push({
-      time: r.finish,
-      order: 0,
-      text: `${r.app} (${r.pid}) finishes (TAT = ${r.turnaround}, WT = ${r.waiting})`,
-    });
-  }
-  // finish -> arrive -> dispatch when events share the same time
-  return ev.filter((e) => e.time <= t).sort((a, b) => a.time - b.time || a.order - b.order);
 }
