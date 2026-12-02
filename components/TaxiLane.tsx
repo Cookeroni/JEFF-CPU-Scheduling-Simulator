@@ -108,6 +108,8 @@ function TaxiBody({ pid, app }: { pid: string; app: AppInfo }) {
 /* ---------- The whole lane ---------- */
 type Props = {
   snap: ProcessSnapshot[];
+  algorithm: string; // shown in the header
+  readyQueue: string[]; // pids in the order they will be dispatched
   appOf: Record<string, AppInfo>;
   speedMs: number; // drive time follows the playback speed
   hoverPid: string | null;
@@ -116,7 +118,7 @@ type Props = {
 
 type Placed = { cx: number; s: number; z: number; badge?: string; dim?: boolean };
 
-export default function TaxiLane({ snap, appOf, speedMs, hoverPid, onHover }: Props) {
+export default function TaxiLane({ snap, algorithm, readyQueue, appOf, speedMs, hoverPid, onHover }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(0);
 
@@ -130,7 +132,9 @@ export default function TaxiLane({ snap, appOf, speedMs, hoverPid, onHover }: Pr
 
   const groups: Record<ZoneKey, ProcessSnapshot[]> = {
     arrivals: snap.filter((p) => p.status === "NOT_ARRIVED"),
-    taxiway: snap.filter((p) => p.status === "READY"), // FCFS order, front first
+    taxiway: snap
+      .filter((p) => p.status === "READY")
+      .sort((a, b) => readyQueue.indexOf(a.pid) - readyQueue.indexOf(b.pid)), // dispatch order, front first
     gate: snap.filter((p) => p.status === "RUNNING"),
     departed: snap.filter((p) => p.status === "DONE"),
   };
@@ -176,7 +180,7 @@ export default function TaxiLane({ snap, appOf, speedMs, hoverPid, onHover }: Pr
   return (
     <section className="rounded-2xl border border-line bg-surface p-4">
       <h2 className="mb-3 font-semibold">
-        ✈ Airport Taxi Lane <span className="text-xs font-normal text-muted">live FCFS</span>
+        ✈ Airport Taxi Lane <span className="text-xs font-normal text-muted">live {algorithm}</span>
       </h2>
 
       <div ref={ref} className="relative w-full" style={{ height: H }}>

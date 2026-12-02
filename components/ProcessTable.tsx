@@ -1,10 +1,23 @@
 import type { Sim } from "../lib/useSimulation";
 import { LogoBadge } from "./AppLogo";
 
-const HEAD = ["Application (PID)", "Arrival", "Burst", "Status", "Remaining", "Start", "Finish", "Waiting", "Turnaround", ""];
-
 export default function ProcessTable({ sim }: { sim: Sim }) {
   const { snap, time, appOf, hoverPid, setHoverPid, removeProcess, finished, metrics } = sim;
+  const showPriority = sim.algorithm === "Priority";
+  const priorityOf = Object.fromEntries(sim.processes.map((p) => [p.pid, p.priority]));
+  const HEAD = [
+    "Application (PID)",
+    "Arrival",
+    "Burst",
+    ...(showPriority ? ["Priority"] : []),
+    "Status",
+    "Remaining",
+    "Start",
+    "Finish",
+    "Waiting",
+    "Turnaround",
+    "",
+  ];
   return (
     <div>
       <div className="overflow-x-auto">
@@ -45,6 +58,7 @@ export default function ProcessTable({ sim }: { sim: Sim }) {
                   </td>
                   <td>{p.arrival}</td>
                   <td>{p.burst}</td>
+                  {showPriority && <td>{priorityOf[p.pid]}</td>}
                   <td>{p.status.replace("_", " ")}</td>
                   <td>{p.status === "NOT_ARRIVED" ? "-" : p.remaining}</td>
                   <td>{time >= p.start ? p.start : "-"}</td>
