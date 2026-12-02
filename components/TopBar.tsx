@@ -2,8 +2,11 @@
 
 import { useState } from "react";
 import { CircleHelp, Moon, PlaneTakeoff, Sun } from "lucide-react";
+import type { Algorithm } from "../lib/useSimulation";
 
-const ALGOS = ["FCFS", "SJF", "SRTF", "Round Robin", "Priority"];
+// UPDATED: Added more options here
+const ALGOS: Algorithm[] = ["FCFS", "SJF"];
+const COMING_SOON = ["SRTF", "Round Robin", "Priority"];
 const SHORTCUTS = [
   ["Space", "Play / pause"],
   ["← →", "Step back / forward"],
@@ -20,7 +23,12 @@ function toggleTheme() {
   } catch {}
 }
 
-export default function TopBar() {
+type TopBarProps = {
+  algorithm: Algorithm;
+  selectAlgorithm: (algo: Algorithm) => void;
+};
+
+export default function TopBar({ algorithm, selectAlgorithm }: TopBarProps) {
   const [helpOpen, setHelpOpen] = useState(false);
 
   return (
@@ -35,25 +43,38 @@ export default function TopBar() {
         </div>
       </div>
 
-      {/* algorithm switcher */}
+      {/* UPDATED: algorithm switcher */}
       <nav className="mx-auto flex gap-1 overflow-x-auto rounded-xl bg-surface2 p-1 text-sm">
-        {ALGOS.map((name) =>
-          name === "FCFS" ? (
-            <button key={name} className="rounded-lg bg-accent px-3 py-1 font-medium text-accent-fg shadow-sm">
-              {name}
-            </button>
-          ) : (
+        {ALGOS.map((name) => {
+          const active = algorithm === name;
+          return (
             <button
               key={name}
-              disabled
-              title="Coming soon"
-              className="flex cursor-not-allowed items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1 text-muted opacity-70"
+              type="button"
+              onClick={() => selectAlgorithm(name)}
+              className={
+                active
+                  ? "whitespace-nowrap rounded-lg bg-accent px-3 py-1 font-medium text-accent-fg shadow-sm"
+                  : "whitespace-nowrap rounded-lg px-3 py-1 text-muted transition hover:bg-surface hover:text-fg"
+              }
             >
               {name}
-              <span className="hidden rounded bg-line px-1 text-[9px] uppercase md:inline">soon</span>
             </button>
-          ),
-        )}
+          );
+        })}
+
+        {COMING_SOON.map((name) => (
+          <button
+            key={name}
+            type="button"
+            disabled
+            title="Coming soon"
+            className="flex cursor-not-allowed items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1 text-muted opacity-70"
+          >
+            {name}
+            <span className="hidden rounded bg-line px-1 text-[9px] uppercase md:inline">soon</span>
+          </button>
+        ))}
       </nav>
 
       <div className="relative flex items-center gap-1">

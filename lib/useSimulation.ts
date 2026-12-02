@@ -2,8 +2,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { computeFCFS, eventsUpTo, snapshotAt, type Process } from "./fcfs";
+import { computeSJF } from "./sjf";
 import { APPS, appByName, type AppInfo } from "./apps";
 import { PRESETS } from "./presets";
+
+// ADDED: Allow for more algorithms in the future, so we can switch between them
+export type Algorithm = "FCFS" | "SJF";
+
+export const ALGORITHMS: { id: Algorithm; label: string }[] = [
+  { id: "FCFS", label: "FCFS" },
+  { id: "SJF", label: "SJF (Non-preemptive)" },
+];
 
 export const SPEEDS = [
   { label: "0.5×", ms: 1600 },
@@ -15,13 +24,30 @@ export const MAX_PROCESSES = 10;
 
 /** All simulation state + actions in one place, shared by every component. */
 export function useSimulation() {
+  const [algorithm, setAlgorithm] = useState<Algorithm>("FCFS");
   const [processes, setProcesses] = useState<Process[]>(PRESETS[0].processes);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(800);
   const [hoverPid, setHoverPid] = useState<string | null>(null); // for cross-highlighting
 
-  const { segments, results, totalTime } = useMemo(() => computeFCFS(processes), [processes]);
+  // ADDED: Algorithm & process editing (always restarts the simulation)
+  const selectAlgorithm = (nextAlgo: Algorithm) => {
+    setAlgorithm(nextAlgo);
+    setPlaying(false);
+    setTime(0);
+  };
+
+  // UPDATED: Now allows more algorithms to be used
+  const { segments, results, totalTime } = useMemo(() => {
+    switch (algorithm) {
+      case "SJF":
+        return computeSJF(processes);
+      case "FCFS":
+      default:
+        return computeFCFS(processes);
+    }
+  }, [algorithm, processes]);
   const snap = useMemo(() => snapshotAt(results, time), [results, time]);
   const events = useMemo(() => eventsUpTo(results, time), [results, time]);
   const appOf = useMemo(() => {
@@ -95,7 +121,9 @@ export function useSimulation() {
   };
   const loadPreset = (id: string) => load(PRESETS.find((p) => p.id === id)?.processes ?? []);
 
+  // UPDATED: Added algorithm state and setter to the returned object so that TopBar can control it
   return {
+    algorithm, selectAlgorithm, setAlgorithm: selectAlgorithm,
     processes, segments, results, snap, events, appOf, metrics,
     time, totalTime, finished, playing, speedMs, setSpeedMs, hoverPid, setHoverPid,
     seek, reset, back, next, toEnd, togglePlay,
