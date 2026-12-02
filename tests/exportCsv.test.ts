@@ -43,3 +43,18 @@ test("cells with commas or quotes are escaped", () => {
 test("empty results still give a valid file", () => {
   assert.match(resultsToCsv([]), /Average Waiting Time,0\.00/);
 });
+
+test("Priority runs add a Priority column; Round Robin runs add the time quantum", () => {
+  const { results } = computeFCFS([
+    { pid: "P1", app: "Spotify", arrival: 0, burst: 2 },
+    { pid: "P2", app: "Zoom", arrival: 0, burst: 1 },
+  ]);
+  const pri = resultsToCsv(results, "Priority", { priorityOf: { P1: 3, P2: 1 } }).split("\r\n");
+  assert.equal(pri[0], "Algorithm,Priority");
+  assert.equal(pri[2], "PID,Application,Arrival Time,Burst Time,Priority,Start Time,Completion Time,Turnaround Time,Waiting Time");
+  assert.equal(pri[3], "P1,Spotify,0,2,3,0,2,2,0");
+
+  const rr = resultsToCsv(results, "Round Robin", { quantum: 4 }).split("\r\n");
+  assert.deepEqual(rr.slice(0, 2), ["Algorithm,Round Robin", "Time Quantum,4"]);
+  assert.equal(rr[3], "PID,Application,Arrival Time,Burst Time,Start Time,Completion Time,Turnaround Time,Waiting Time");
+});

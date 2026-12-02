@@ -10,6 +10,7 @@ export const LIMITS = {
   minArrival: 0, // arrival time must be >= 0
   minBurst: 1, // burst time must be >= 1 (0 is rejected)
   minPriority: 1, // priority must be >= 1 (lower number = higher priority)
+  minQuantum: 1, // Round Robin time quantum must be >= 1
 } as const;
 
 /** Either a clean whole number, or an error message to show under the field. */
@@ -49,6 +50,7 @@ export function validateWholeNumber(raw: string, label: string, min: number, max
 export const validateArrival = (raw: string) => validateWholeNumber(raw, "Arrival time", LIMITS.minArrival);
 export const validateBurst = (raw: string) => validateWholeNumber(raw, "Burst time", LIMITS.minBurst);
 export const validatePriority = (raw: string) => validateWholeNumber(raw, "Priority", LIMITS.minPriority);
+export const validateQuantum = (raw: string) => validateWholeNumber(raw, "Time quantum", LIMITS.minQuantum);
 export const validateProcessCount = (raw: string) =>
   validateWholeNumber(raw, "Number of processes", LIMITS.minProcesses, LIMITS.maxProcesses);
 

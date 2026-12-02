@@ -10,13 +10,13 @@
 
 | Area | What it does |
 | --- | --- |
-| **Scheduling algorithms** | **FCFS** (First-Come, First-Served) is working. SJF, SRTF, Round Robin and Priority show as *SOON* in the top bar and are being added by their assigned members. |
-| **Processes** | 1 to 10 processes, each with a whole-number Arrival Time (≥ 0) and Burst Time (≥ 1). Add them one by one, generate random ones, or load a preset scenario. |
-| **Input validation** | Empty, negative, decimal, non-numeric and zero-burst inputs are rejected with a clear red message under the field. Nothing is silently "fixed", and the app never crashes on bad input. |
+| **Scheduling algorithms** | Working: **FCFS**, **Round Robin** (user-set time quantum), **Priority** (preemptive), and under **Other**: **LJF**, **HRRN** and **LRTF**. SJF and SRTF show as *SOON* in the top bar until their assigned members add them. |
+| **Processes** | 1 to 10 processes, each with a whole-number Arrival Time (≥ 0), Burst Time (≥ 1) and, for Priority, a Priority (≥ 1, lower number = higher priority). Add them one by one, generate random ones, or load a preset scenario. |
+| **Input validation** | Empty, negative, decimal, non-numeric, zero-burst, zero-priority and zero-quantum inputs are rejected with a clear red message under the field. Nothing is silently "fixed", and the app never crashes on bad input. |
 | **Gantt chart** | Shows which process ran in each time unit, including **Idle** CPU blocks when no process has arrived yet. |
 | **Results table** | Arrival, Burst, Start, **Completion**, Waiting and Turnaround time for every process, plus averages rounded to **2 decimal places**. |
 | **Step-by-step playback** | Play / pause, step forward and back, jump to the start or end, and 0.5× / 1× / 2× speed. |
-| **Export CSV** *(bonus)* | Downloads the finished results table and averages as a `.csv` file that opens in Excel or Google Sheets. |
+| **Export CSV** *(bonus)* | Downloads the finished results table and averages as a `.csv` file that opens in Excel or Google Sheets. It includes the algorithm name, plus the Priority column or Time Quantum when those apply. |
 | **Automated tests** | `npm test` checks the scheduling results, the validation rules and the CSV export. |
 
 ---
@@ -50,7 +50,7 @@ Run `npm run dev` (see above) and open http://localhost:3000, or open the deploy
 
 ### 2. Configure processes (1 to 10)
 In the left sidebar under **Add a process**:
-1. Type the **Arrival time** (a whole number, 0 or more) and the **Burst time** (a whole number, 1 or more).
+1. Type the **Arrival time** (a whole number, 0 or more) and the **Burst time** (a whole number, 1 or more). With **Priority** selected, also type the **Priority** (1 or more; lower number = more important).
 2. Tap an **app icon** to add a process with those times. Each new process gets the next ID (P1, P2, …).
 3. Repeat up to **10 processes**. Remove one with **remove** in the Process Table.
 
@@ -63,6 +63,8 @@ If an input is invalid, the box turns red, a message explains what is wrong, and
 | `2.5` | "Arrival time must be a whole number." |
 | `-2` | "Arrival time cannot be negative." |
 | `0` as burst | "Burst time cannot be 0 (minimum is 1)." |
+| `0` as priority | "Priority cannot be 0 (minimum is 1)." |
+| `0` as time quantum | "Time quantum cannot be 0 (minimum is 1). Still using 4." |
 | `15` as How many | "Number of processes must be at most 10." |
 
 ![Validation errors](docs/images/validation-errors.png)
@@ -70,7 +72,8 @@ If an input is invalid, the box turns red, a message explains what is wrong, and
 Shortcuts: **Random processes** fills in 1 to 10 random processes. **Preset scenarios** load ready-made examples (Classic, Convoy effect, CPU idle gaps, All arrive at once). **Clear all** empties the list.
 
 ### 3. Select an algorithm and run
-1. Choose the algorithm in the top bar (currently **FCFS**).
+1. Choose the algorithm in the top bar: **FCFS**, **Round Robin**, **Priority**, or **Other** (LJF, HRRN, LRTF).
+   For **Round Robin**, set the **Time quantum** in the sidebar (a whole number, 1 or more).
 2. Press **Play** in the bottom dock to animate, or use the step buttons to go one time unit at a time.
    Keyboard: **Space** = play/pause, **← / →** = step, **Home / End** = jump to start/end.
 3. Change the speed with **0.5× / 1× / 2×**.
@@ -100,6 +103,8 @@ app/            page layout (page.tsx is the main screen)
 components/     UI: Sidebar (inputs), Gantt, ProcessTable, Metrics, EventLog, TaxiLane, Dock, TopBar
 lib/
   fcfs.ts         FCFS scheduling engine (pure functions, no React)
+  roundrobin.ts, prepriority.ts, ljf.ts, hrrn.ts, lrtf.ts   the other scheduling engines
+  timeline.ts     table status / event log for preemptive algorithms
   useSimulation.ts  all simulation state + playback controls
   validation.ts   input validation rules (shared by all forms)
   exportCsv.ts    builds and downloads the results CSV

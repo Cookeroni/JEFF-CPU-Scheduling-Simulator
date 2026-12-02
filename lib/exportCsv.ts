@@ -12,21 +12,38 @@ export function csvCell(value: string | number): string {
 
 const round2 = (n: number) => n.toFixed(2);
 
+/** Extra details some algorithms need in the file. */
+export type CsvOptions = {
+  priorityOf?: Record<string, number>; // adds a Priority column (Priority scheduling)
+  quantum?: number; // adds a "Time Quantum" line (Round Robin)
+};
+
 /**
  * Build the results table as CSV text:
+ *   - the algorithm name (and time quantum for Round Robin) at the top
  *   - one row per process, ordered by PID number (P1, P2, ... P10)
  *   - a blank line, then the averages rounded to 2 decimal places
- * `algorithm` is written at the top so a file is self-explaining once more algorithms exist.
  */
-export function resultsToCsv(results: ProcessResult[], algorithm = "FCFS"): string {
+export function resultsToCsv(results: ProcessResult[], algorithm = "FCFS", options: CsvOptions = {}): string {
+  const { priorityOf, quantum } = options;
   const pidNum = (pid: string) => parseInt(pid.replace(/\D/g, ""), 10) || 0;
   const rows = [...results].sort((a, b) => pidNum(a.pid) - pidNum(b.pid));
 
+  const withPriority = priorityOf !== undefined;
   const lines: (string | number)[][] = [
     ["Algorithm", algorithm],
+    ...(quantum !== undefined ? [["Time Quantum", quantum]] : []),
     [],
-    ["PID", "Application", "Arrival Time", "Burst Time", "Start Time", "Completion Time", "Turnaround Time", "Waiting Time"],
-    ...rows.map((r) => [r.pid, r.app, r.arrival, r.burst, r.start, r.finish, r.turnaround, r.waiting]),
+    [
+      "PID", "Application", "Arrival Time", "Burst Time",
+      ...(withPriority ? ["Priority"] : []),
+      "Start Time", "Completion Time", "Turnaround Time", "Waiting Time",
+    ],
+    ...rows.map((r) => [
+      r.pid, r.app, r.arrival, r.burst,
+      ...(withPriority ? [priorityOf[r.pid] ?? ""] : []),
+      r.start, r.finish, r.turnaround, r.waiting,
+    ]),
   ];
 
   const n = rows.length;

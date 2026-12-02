@@ -4,8 +4,15 @@ import { useState } from "react";
 import { Shuffle, Trash2 } from "lucide-react";
 import { APPS } from "../lib/apps";
 import { PRESETS } from "../lib/presets";
-import { MAX_PROCESSES, type Sim } from "../lib/useSimulation";
-import { validateArrival, validateBurst, validateProcessCount, type FieldResult } from "../lib/validation";
+import { DEFAULT_PRIORITY, MAX_PROCESSES, type Sim } from "../lib/useSimulation";
+import {
+  validateArrival,
+  validateBurst,
+  validatePriority,
+  validateProcessCount,
+  validateQuantum,
+  type FieldResult,
+} from "../lib/validation";
 import AppLogo from "./AppLogo";
 
 const field =
@@ -28,27 +35,66 @@ export default function Sidebar({ sim }: { sim: Sim }) {
   // (instead of silently turning "-5" into 0 or "abc" into 1).
   const [arrivalText, setArrivalText] = useState("0");
   const [burstText, setBurstText] = useState("3");
+  const [priorityText, setPriorityText] = useState(String(DEFAULT_PRIORITY));
   const [countText, setCountText] = useState("5");
+  const [quantumText, setQuantumText] = useState(String(sim.quantum));
   const full = sim.processes.length >= MAX_PROCESSES;
+  const usesPriority = sim.algorithm === "Priority";
 
   const arrival = validateArrival(arrivalText);
   const burst = validateBurst(burstText);
+  const priority = validatePriority(priorityText);
   const count = validateProcessCount(countText);
+  const quantum = validateQuantum(quantumText);
   const arrivalError = errorOf(arrival);
   const burstError = errorOf(burst);
+  const priorityError = usesPriority ? errorOf(priority) : null; // only checked when the field is shown
   const countError = errorOf(count);
-  const canAdd = arrival.ok && burst.ok && !full;
+  const quantumError = errorOf(quantum);
+  const canAdd = arrival.ok && burst.ok && (!usesPriority || priority.ok) && !full;
 
   const add = (app: string) => {
     if (!arrival.ok || !burst.ok) return; // never send bad values to the scheduler
-    sim.addProcess(app, arrival.value, burst.value);
+    const p = usesPriority ? (priority.ok ? priority.value : null) : DEFAULT_PRIORITY;
+    if (p === null) return;
+    sim.addProcess(app, arrival.value, burst.value, p);
+  };
+
+  // Only a valid quantum reaches the scheduler; while the box is invalid the last good value stays in use.
+  const changeQuantum = (text: string) => {
+    setQuantumText(text);
+    const q = validateQuantum(text);
+    if (q.ok) sim.setQuantum(q.value);
   };
 
   return (
     <aside className="space-y-6 border-b border-line bg-surface p-4 lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+      {sim.algorithm === "Round Robin" && (
+        <section>
+          <h2 className={heading}>Round Robin settings</h2>
+          <label className="block w-28">
+            <span className={label}>Time quantum</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              aria-invalid={!!quantumError}
+              className={`${field} ${quantumError ? fieldError : ""}`}
+              value={quantumText}
+              onChange={(e) => changeQuantum(e.target.value)}
+            />
+          </label>
+          {quantumError && (
+            <span role="alert" className={errorText}>
+              {quantumError} Still using {sim.quantum}.
+            </span>
+          )}
+          <p className="mt-2 text-xs text-muted">Each process runs at most this long before going to the back of the queue.</p>
+        </section>
+      )}
+
       <section>
         <h2 className={heading}>Add a process</h2>
-        <div className="mb-3 grid grid-cols-2 gap-2">
+        <div className={`mb-3 grid gap-2 ${usesPriority ? "grid-cols-3" : "grid-cols-2"}`}>
           <label>
             <span className={label}>Arrival time</span>
             <input
@@ -73,6 +119,20 @@ export default function Sidebar({ sim }: { sim: Sim }) {
             />
             {burstError && <span role="alert" className={errorText}>{burstError}</span>}
           </label>
+          {usesPriority && (
+            <label>
+              <span className={label}>Priority</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                aria-invalid={!!priorityError}
+                className={`${field} ${priorityError ? fieldError : ""}`}
+                value={priorityText}
+                onChange={(e) => setPriorityText(e.target.value)}
+              />
+              {priorityError && <span role="alert" className={errorText}>{priorityError}</span>}
+            </label>
+          )}
         </div>
         <div className="grid grid-cols-4 gap-2">
           {APPS.map((a) => (
@@ -93,9 +153,11 @@ export default function Sidebar({ sim }: { sim: Sim }) {
         <p className="mt-2 text-xs text-muted">
           {full
             ? `Maximum of ${MAX_PROCESSES} processes reached.`
-            : canAdd
-              ? "Tap an app to add it with the times above."
-              : "Fix the highlighted field(s) to add a process."}
+            : !canAdd
+              ? "Fix the highlighted field(s) to add a process."
+              : usesPriority
+              ? "Tap an app to add it. Lower priority number = more important."
+              : "Tap an app to add it with the times above."}
         </p>
       </section>
 

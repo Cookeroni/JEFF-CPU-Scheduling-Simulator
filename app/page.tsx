@@ -19,12 +19,14 @@ export default function Home() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <TopBar />
+      <TopBar sim={sim} />
       <div className="flex flex-1 flex-col lg:flex-row">
         <Sidebar sim={sim} />
         <main className="min-w-0 flex-1 space-y-4 p-4 pb-36 lg:p-6 lg:pb-36">
           <TaxiLane
             snap={sim.snap}
+            algorithm={sim.algorithm}
+            readyQueue={sim.readyQueue}
             appOf={sim.appOf}
             speedMs={sim.speedMs}
             hoverPid={sim.hoverPid}

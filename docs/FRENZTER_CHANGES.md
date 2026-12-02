@@ -21,6 +21,25 @@ This is my study guide for the oral defense. It covers what I added, where it is
 
 ---
 
+## Update: merged with Aaron's algorithms (Round Robin, Priority, LJF, HRRN, LRTF)
+
+While my branch was waiting, Aaron's PR was merged into the team repo. He changed the same two files I did (`Sidebar.tsx` and `ProcessTable.tsx`), so Git reported **merge conflicts**. I merged the team's `main` into my branch and resolved them, keeping **both** sets of changes:
+
+| File | Aaron added | What I did in the merge |
+| --- | --- | --- |
+| `components/Sidebar.tsx` | A **Priority** input (when Priority is selected) and a **Time quantum** input (when Round Robin is selected). Both still silently clamped bad values. | Kept his inputs and gave them the same validation as Arrival and Burst. Priority `0` shows "Priority cannot be 0 (minimum is 1)" and blocks adding. Quantum `0` or `-3` shows an error **and keeps using the last valid quantum**, so the Gantt chart never breaks. |
+| `components/ProcessTable.tsx` | A **Priority** column when Priority is selected. | Kept his column, renamed Finish to **Completion**, and kept the **Export CSV** button. |
+| `lib/useSimulation.ts` | Algorithm switching, priority on every process. | The safety net now also checks priority: `isValidProcessInput(arrival, burst, priority)`. |
+| `lib/exportCsv.ts` | (none) | The CSV now uses the **selected algorithm** (for example `Algorithm,Round Robin`) instead of always "FCFS". It adds a **Priority** column for Priority runs and a **Time Quantum** line for Round Robin. The filename includes the algorithm, like `JEFF-Round-Robin-results-….csv`. |
+| `lib/validation.ts` | (none) | Added `validateQuantum` (whole number, at least 1). |
+
+Tests went from 18 to **20**: a quantum test and a Priority/Round Robin CSV test.
+
+**If asked "what is a merge conflict and how did you fix it?":**
+> "Two people edited the same lines of the same file, so Git can't decide automatically which version to keep. I merged the latest main into my branch, opened each conflicting file, and combined the changes by hand: Aaron's new Priority and Quantum inputs, plus my validation on top of them. Then I re-ran the tests, the build and a browser check before pushing, so the Pull Request has no conflicts."
+
+---
+
 ## 1. Input validation
 
 ### The problem before
@@ -116,7 +135,7 @@ Run with **`npm test`**. This uses Node's **built-in** test runner (`node:test`)
 | `tests/validation.test.ts` | Every rejection rule: empty, non-numeric, decimal, negative, zero burst, zero priority, process count 1 to 10, plus the safety net. |
 | `tests/exportCsv.test.ts` | Exact CSV content, P2-before-P10 ordering, comma/quote escaping, and an empty run. |
 
-Result: **18 tests, all passing.**
+Result: **20 tests, all passing** (18 at first, plus 2 more after the merge).
 
 Two small config lines made this possible:
 - `package.json` got the `"test"` script.
@@ -152,7 +171,7 @@ Screenshots are in `docs/images/` and can be pasted into the PDF:
 
 ## How I checked it all works
 
-- `npm test`: 18/18 passing
+- `npm test`: 20/20 passing
 - `npm run build`: production build succeeds, TypeScript has no errors
 - I opened the built app in a real browser and typed `-2`, `0`, `15`, `abc`, `2.5` and an empty box. Each showed the right message and the add buttons were disabled. With valid input, I ran it to the end, clicked Export CSV, and the downloaded file matched the table.
 
@@ -192,6 +211,7 @@ A: `resultsToCsv(results, "SJF")` works with any algorithm that returns the same
 
 - **New:** `lib/validation.ts`, `lib/exportCsv.ts`, `tests/fcfs.test.ts`, `tests/validation.test.ts`, `tests/exportCsv.test.ts`, `docs/FRENZTER_CHANGES.md`, `docs/images/*.png`
 - **Edited:** `components/Sidebar.tsx`, `components/ProcessTable.tsx`, `lib/useSimulation.ts` (2 lines), `package.json` (test script), `tsconfig.json` (1 line), `README.md`
+- **Merge commit:** merged team `main` (Aaron's algorithms) and resolved the conflicts in `Sidebar.tsx` and `ProcessTable.tsx`
 
 Suggested text for my row in the team doc:
-> **Role:** Bonus Features & Docs. **Features:** Input Validation, Export CSV, Testing, User Guide. **Contributions:** `lib/validation.ts` (validation rules + error messages, wired into `Sidebar.tsx` and `useSimulation.ts`); `lib/exportCsv.ts` + Export CSV button (`ProcessTable.tsx`); 18 automated tests in `tests/` (`npm test`); README.md user guide and screenshots.
+> **Role:** Bonus Features & Docs. **Features:** Input Validation, Export CSV, Testing, User Guide. **Contributions:** `lib/validation.ts` (validation rules + error messages, wired into `Sidebar.tsx` and `useSimulation.ts`); `lib/exportCsv.ts` + Export CSV button (`ProcessTable.tsx`); 20 automated tests in `tests/` (`npm test`); README.md user guide and screenshots.

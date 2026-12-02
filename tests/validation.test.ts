@@ -8,6 +8,7 @@ import {
   validateBurst,
   validatePriority,
   validateProcessCount,
+  validateQuantum,
 } from "../lib/validation.ts";
 
 const error = (r: { ok: boolean; error?: string }) => (r.ok ? null : r.error);
@@ -56,4 +57,12 @@ test("safety net blocks bad parsed numbers", () => {
   assert.equal(isValidProcessInput(1.5, 2), false);
   assert.equal(isValidProcessInput(0, 2, 0), false);
   assert.equal(isValidProcessInput(Number.NaN, 2), false);
+});
+
+test("Round Robin time quantum must be a whole number of at least 1", () => {
+  assert.deepEqual(validateQuantum("4"), { ok: true, value: 4 });
+  assert.equal(error(validateQuantum("0")), "Time quantum cannot be 0 (minimum is 1).");
+  assert.equal(error(validateQuantum("-2")), "Time quantum cannot be negative.");
+  assert.equal(error(validateQuantum("1.5")), "Time quantum must be a whole number.");
+  assert.equal(error(validateQuantum("")), "Time quantum is required.");
 });

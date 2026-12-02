@@ -3,17 +3,35 @@ import type { Sim } from "../lib/useSimulation";
 import { downloadCsv, resultsToCsv } from "../lib/exportCsv";
 import { LogoBadge } from "./AppLogo";
 
-const HEAD = ["Application (PID)", "Arrival", "Burst", "Status", "Remaining", "Start", "Completion", "Waiting", "Turnaround", ""];
-
 export default function ProcessTable({ sim }: { sim: Sim }) {
-  const { snap, time, appOf, hoverPid, setHoverPid, removeProcess, finished, metrics, results } = sim;
+  const { snap, time, appOf, hoverPid, setHoverPid, removeProcess, finished, metrics, results, algorithm } = sim;
+  const showPriority = sim.algorithm === "Priority";
+  const priorityOf = Object.fromEntries(sim.processes.map((p) => [p.pid, p.priority]));
+  const HEAD = [
+    "Application (PID)",
+    "Arrival",
+    "Burst",
+    ...(showPriority ? ["Priority"] : []),
+    "Status",
+    "Remaining",
+    "Start",
+    "Completion",
+    "Waiting",
+    "Turnaround",
+    "",
+  ];
 
   // Bonus: Export Results (CSV). Only enabled once the run reaches the end,
   // so the file always matches what is on screen.
   const exportCsv = () => {
+    const csv = resultsToCsv(results, algorithm, {
+      priorityOf: showPriority ? priorityOf : undefined,
+      quantum: algorithm === "Round Robin" ? sim.quantum : undefined,
+    });
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-    downloadCsv(resultsToCsv(results, "FCFS"), `JEFF-FCFS-results-${stamp}.csv`);
+    downloadCsv(csv, `JEFF-${algorithm.replace(/\s+/g, "-")}-results-${stamp}.csv`);
   };
+
   return (
     <div>
       <div className="overflow-x-auto">
@@ -54,6 +72,7 @@ export default function ProcessTable({ sim }: { sim: Sim }) {
                   </td>
                   <td>{p.arrival}</td>
                   <td>{p.burst}</td>
+                  {showPriority && <td>{priorityOf[p.pid]}</td>}
                   <td>{p.status.replace("_", " ")}</td>
                   <td>{p.status === "NOT_ARRIVED" ? "-" : p.remaining}</td>
                   <td>{time >= p.start ? p.start : "-"}</td>
