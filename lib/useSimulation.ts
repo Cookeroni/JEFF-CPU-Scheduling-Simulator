@@ -11,6 +11,15 @@ import { computeSRTF } from "./srtf";
 import { eventsFromSegments, readyQueueAt, snapshotFromSegments } from "./timeline";
 import { APPS, appByName, type AppInfo } from "./apps";
 import { PRESETS } from "./presets";
+import { isValidProcessInput } from "./validation";
+
+// ADDED: Allow for more algorithms in the future, so we can switch between them
+export type Algorithm = "FCFS" | "SJF";
+
+export const ALGORITHMS: { id: Algorithm; label: string }[] = [
+  { id: "FCFS", label: "FCFS" },
+  { id: "SJF", label: "SJF (Non-preemptive)" },
+];
 
 export const SPEEDS = [
   { label: "0.5×", ms: 1600 },
@@ -141,6 +150,7 @@ export function useSimulation() {
   };
   const addProcess = (app: string, arrival: number, burst: number, priority = DEFAULT_PRIORITY) => {
     if (processes.length >= MAX_PROCESSES) return;
+    if (!isValidProcessInput(arrival, burst, priority)) return; // safety net: invalid input never reaches the scheduler
     const maxId = Math.max(0, ...processes.map((p) => parseInt(p.pid.slice(1), 10)));
     load([...processes, { pid: `P${maxId + 1}`, app, arrival, burst, priority }]);
   };
@@ -161,6 +171,7 @@ export function useSimulation() {
   };
   const loadPreset = (id: string) => load(withPriority(PRESETS.find((p) => p.id === id)?.processes ?? []));
 
+  // UPDATED: Added algorithm state and setter to the returned object so that TopBar can control it
   return {
     processes, segments, results, snap, events, readyQueue, appOf, metrics,
     algorithm, setAlgorithm, quantum, setQuantum,
