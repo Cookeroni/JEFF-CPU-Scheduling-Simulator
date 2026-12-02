@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Day (light) palette */
+:root {
+  --canvas: #eef2f7;
+  --surface: #ffffff;
+  --surface2: #f1f5f9;
+  --line: #dde4ee;
+  --fg: #0f172a;
+  --muted: #64748b;
+  --accent: #facc15; /* taxi yellow */
+  --accent-fg: #1c1917;
+}
+/* Night (dark) palette */
+.dark {
+  --canvas: #0a0f1c;
+  --surface: #121a2c;
+  --surface2: #1a2540;
+  --line: #26324d;
+  --fg: #e8edf7;
+  --muted: #94a3b8;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--fg);
+  font-family: var(--font-sans);
+}
+
+/* Taxi lane motion */
+@keyframes lane-pop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.lane-pop { animation: lane-pop 0.4s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .lane-anim { transition-duration: 0ms !important; }
+  .lane-pop { animation: none; }
+}
