@@ -10,7 +10,7 @@
 
 | Area | What it does |
 | --- | --- |
-| **Scheduling algorithms** | Working: **FCFS**, **Round Robin** (user-set time quantum), **Priority** (preemptive), and under **Other**: **LJF**, **HRRN** and **LRTF**. SJF and SRTF show as *SOON* in the top bar until their assigned members add them. |
+| **Scheduling algorithms** | Working: **FCFS**, **SRTF** (preemptive), **Round Robin** (user-set time quantum), **Priority** (preemptive), and under **Other**: **LJF**, **HRRN** and **LRTF**. SJF is still marked *SOON* in the top bar. |
 | **Processes** | 1 to 10 processes, each with a whole-number Arrival Time (≥ 0), Burst Time (≥ 1) and, for Priority, a Priority (≥ 1, lower number = higher priority). Add them one by one, generate random ones, or load a preset scenario. |
 | **Input validation** | Empty, negative, decimal, non-numeric, zero-burst, zero-priority and zero-quantum inputs are rejected with a clear red message under the field. Nothing is silently "fixed", and the app never crashes on bad input. |
 | **Gantt chart** | Shows which process ran in each time unit, including **Idle** CPU blocks when no process has arrived yet. |
@@ -72,7 +72,7 @@ If an input is invalid, the box turns red, a message explains what is wrong, and
 Shortcuts: **Random processes** fills in 1 to 10 random processes. **Preset scenarios** load ready-made examples (Classic, Convoy effect, CPU idle gaps, All arrive at once). **Clear all** empties the list.
 
 ### 3. Select an algorithm and run
-1. Choose the algorithm in the top bar: **FCFS**, **Round Robin**, **Priority**, or **Other** (LJF, HRRN, LRTF).
+1. Choose the algorithm in the top bar: **FCFS**, **SRTF**, **Round Robin**, **Priority**, or **Other** (LJF, HRRN, LRTF). SRTF always runs the ready process with the shortest remaining burst and preempts the current process when a shorter one arrives.
    For **Round Robin**, set the **Time quantum** in the sidebar (a whole number, 1 or more).
 2. Press **Play** in the bottom dock to animate, or use the step buttons to go one time unit at a time.
    Keyboard: **Space** = play/pause, **← / →** = step, **Home / End** = jump to start/end.
@@ -103,7 +103,7 @@ app/            page layout (page.tsx is the main screen)
 components/     UI: Sidebar (inputs), Gantt, ProcessTable, Metrics, EventLog, TaxiLane, Dock, TopBar
 lib/
   fcfs.ts         FCFS scheduling engine (pure functions, no React)
-  roundrobin.ts, prepriority.ts, ljf.ts, hrrn.ts, lrtf.ts   the other scheduling engines
+  roundrobin.ts, prepriority.ts, srtf.ts, ljf.ts, hrrn.ts, lrtf.ts   the other scheduling engines
   timeline.ts     table status / event log for preemptive algorithms
   useSimulation.ts  all simulation state + playback controls
   validation.ts   input validation rules (shared by all forms)

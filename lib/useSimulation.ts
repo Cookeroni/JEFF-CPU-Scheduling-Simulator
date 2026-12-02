@@ -7,6 +7,7 @@ import { computeRoundRobin, DEFAULT_QUANTUM } from "./roundrobin";
 import { computeLJF } from "./ljf";
 import { computeHRRN } from "./hrrn";
 import { computeLRTF } from "./lrtf";
+import { computeSRTF } from "./srtf";
 import { eventsFromSegments, readyQueueAt, snapshotFromSegments } from "./timeline";
 import { APPS, appByName, type AppInfo } from "./apps";
 import { PRESETS } from "./presets";
@@ -20,7 +21,7 @@ export const SPEEDS = [
 
 export const MAX_PROCESSES = 10;
 
-export const ALGORITHMS = ["FCFS", "Round Robin", "Priority", "LJF", "HRRN", "LRTF"] as const;
+export const ALGORITHMS = ["FCFS", "SRTF", "Round Robin", "Priority", "LJF", "HRRN", "LRTF"] as const;
 export type Algorithm = (typeof ALGORITHMS)[number];
 
 // Extra-credit algorithms, listed under "Other" in the top bar
@@ -39,6 +40,7 @@ const INTERRUPTED_TEXT: Record<Algorithm, string> = {
   LJF: "",
   HRRN: "",
   LRTF: "is overtaken by a process with more time left and returns to the ready queue",
+  SRTF: "is preempted by a process with a shorter remaining time and returns to the ready queue",
 };
 
 const withPriority = (list: Process[]): PriorityProcess[] =>
@@ -57,6 +59,7 @@ export function useSimulation() {
   const { segments, results, totalTime } = useMemo(() => {
     if (algorithm === "Round Robin") return computeRoundRobin(processes, quantum);
     if (algorithm === "Priority") return computePriorityPreemptive(processes);
+    if (algorithm === "SRTF") return computeSRTF(processes);
     if (algorithm === "LJF") return computeLJF(processes);
     if (algorithm === "HRRN") return computeHRRN(processes);
     if (algorithm === "LRTF") return computeLRTF(processes);
