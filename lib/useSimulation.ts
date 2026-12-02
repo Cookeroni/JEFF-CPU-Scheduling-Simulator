@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { computeFCFS, eventsUpTo, snapshotAt, type Process } from "./fcfs";
 import { APPS, appByName, type AppInfo } from "./apps";
 import { PRESETS } from "./presets";
+import { isValidProcessInput } from "./validation";
 
 export const SPEEDS = [
   { label: "0.5×", ms: 1600 },
@@ -76,6 +77,7 @@ export function useSimulation() {
   };
   const addProcess = (app: string, arrival: number, burst: number) => {
     if (processes.length >= MAX_PROCESSES) return;
+    if (!isValidProcessInput(arrival, burst)) return; // safety net: invalid input never reaches the scheduler
     const maxId = Math.max(0, ...processes.map((p) => parseInt(p.pid.slice(1), 10)));
     load([...processes, { pid: `P${maxId + 1}`, app, arrival, burst }]);
   };
