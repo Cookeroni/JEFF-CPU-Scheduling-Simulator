@@ -1,10 +1,19 @@
+import { Download } from "lucide-react";
 import type { Sim } from "../lib/useSimulation";
+import { downloadCsv, resultsToCsv } from "../lib/exportCsv";
 import { LogoBadge } from "./AppLogo";
 
-const HEAD = ["Application (PID)", "Arrival", "Burst", "Status", "Remaining", "Start", "Finish", "Waiting", "Turnaround", ""];
+const HEAD = ["Application (PID)", "Arrival", "Burst", "Status", "Remaining", "Start", "Completion", "Waiting", "Turnaround", ""];
 
 export default function ProcessTable({ sim }: { sim: Sim }) {
-  const { snap, time, appOf, hoverPid, setHoverPid, removeProcess, finished, metrics } = sim;
+  const { snap, time, appOf, hoverPid, setHoverPid, removeProcess, finished, metrics, results } = sim;
+
+  // Bonus: Export Results (CSV). Only enabled once the run reaches the end,
+  // so the file always matches what is on screen.
+  const exportCsv = () => {
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+    downloadCsv(resultsToCsv(results, "FCFS"), `JEFF-FCFS-results-${stamp}.csv`);
+  };
   return (
     <div>
       <div className="overflow-x-auto">
@@ -62,12 +71,24 @@ export default function ProcessTable({ sim }: { sim: Sim }) {
           </tbody>
         </table>
       </div>
-      {finished && (
-        <p className="mt-3 text-sm">
-          Average waiting time: <b>{metrics.avgWait.toFixed(2)}</b> &nbsp;|&nbsp; Average turnaround time:{" "}
-          <b>{metrics.avgTurnaround.toFixed(2)}</b>
-        </p>
-      )}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        {finished ? (
+          <p className="text-sm">
+            Average waiting time: <b>{metrics.avgWait.toFixed(2)}</b> &nbsp;|&nbsp; Average turnaround time:{" "}
+            <b>{metrics.avgTurnaround.toFixed(2)}</b>
+          </p>
+        ) : (
+          <p className="text-xs text-muted">Run the simulation to the end to see averages and export results.</p>
+        )}
+        <button
+          onClick={exportCsv}
+          disabled={!finished || results.length === 0}
+          title={finished ? "Download the results table as a CSV file" : "Available when the simulation finishes"}
+          className="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm transition hover:bg-surface2 disabled:opacity-40 disabled:hover:bg-transparent"
+        >
+          <Download className="size-4" /> Export CSV
+        </button>
+      </div>
     </div>
   );
 }
