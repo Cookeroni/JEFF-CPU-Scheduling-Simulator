@@ -2,6 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { computeFCFS, eventsUpTo, snapshotAt, type Process } from "./fcfs";
+import { computePriorityPreemptive, type PriorityProcess } from "./prepriority";
+import { computeRoundRobin, DEFAULT_QUANTUM } from "./roundrobin";
+import { computeLJF } from "./ljf";
+import { computeHRRN } from "./hrrn";
+import { computeLRTF } from "./lrtf";
+import { eventsFromSegments, readyQueueAt, snapshotFromSegments } from "./timeline";
 import { APPS, appByName, type AppInfo } from "./apps";
 import { PRESETS } from "./presets";
 
@@ -13,17 +19,62 @@ export const SPEEDS = [
 
 export const MAX_PROCESSES = 10;
 
+export const ALGORITHMS = ["FCFS", "Round Robin", "Priority", "LJF", "HRRN", "LRTF"] as const;
+export type Algorithm = (typeof ALGORITHMS)[number];
+
+// Extra-credit algorithms, listed under "Other" in the top bar
+export const OTHER_ALGORITHMS: { id: Algorithm; name: string }[] = [
+  { id: "LJF", name: "Longest Job First" },
+  { id: "HRRN", name: "Highest Response Ratio Next" },
+  { id: "LRTF", name: "Longest Remaining Time First" },
+];
+
+export const DEFAULT_PRIORITY = 1;
+
+const INTERRUPTED_TEXT: Record<Algorithm, string> = {
+  FCFS: "",
+  "Round Robin": "uses up its time slice and goes to the back of the ready queue",
+  Priority: "is preempted by a higher-priority process and returns to the ready queue",
+  LJF: "",
+  HRRN: "",
+  LRTF: "is overtaken by a process with more time left and returns to the ready queue",
+};
+
+const withPriority = (list: Process[]): PriorityProcess[] =>
+  list.map((p) => ({ priority: DEFAULT_PRIORITY, ...p }));
+
 /** All simulation state + actions in one place, shared by every component. */
 export function useSimulation() {
-  const [processes, setProcesses] = useState<Process[]>(PRESETS[0].processes);
+  const [processes, setProcesses] = useState<PriorityProcess[]>(withPriority(PRESETS[0].processes));
+  const [algorithm, setAlgorithmState] = useState<Algorithm>("FCFS");
+  const [quantum, setQuantumState] = useState(DEFAULT_QUANTUM);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(800);
   const [hoverPid, setHoverPid] = useState<string | null>(null); // for cross-highlighting
 
-  const { segments, results, totalTime } = useMemo(() => computeFCFS(processes), [processes]);
-  const snap = useMemo(() => snapshotAt(results, time), [results, time]);
-  const events = useMemo(() => eventsUpTo(results, time), [results, time]);
+  const { segments, results, totalTime } = useMemo(() => {
+    if (algorithm === "Round Robin") return computeRoundRobin(processes, quantum);
+    if (algorithm === "Priority") return computePriorityPreemptive(processes);
+    if (algorithm === "LJF") return computeLJF(processes);
+    if (algorithm === "HRRN") return computeHRRN(processes);
+    if (algorithm === "LRTF") return computeLRTF(processes);
+    return computeFCFS(processes);
+  }, [algorithm, processes, quantum]);
+
+  // FCFS keeps its original helpers; the preemptive algorithms read status from the Gantt segments
+  const snap = useMemo(
+    () => (algorithm === "FCFS" ? snapshotAt(results, time) : snapshotFromSegments(results, segments, time)),
+    [algorithm, results, segments, time],
+  );
+  const events = useMemo(
+    () =>
+      algorithm === "FCFS"
+        ? eventsUpTo(results, time)
+        : eventsFromSegments(results, segments, time, INTERRUPTED_TEXT[algorithm]),
+    [algorithm, results, segments, time],
+  );
+  const readyQueue = useMemo(() => readyQueueAt(snap, segments, time), [snap, segments, time]);
   const appOf = useMemo(() => {
     const map: Record<string, AppInfo> = {};
     processes.forEach((p) => (map[p.pid] = appByName(p.app)));
@@ -69,15 +120,26 @@ export function useSimulation() {
   };
 
   // ---- editing processes (always restarts the simulation) ----
-  const load = (list: Process[]) => {
-    setProcesses(list);
+  const restart = () => {
     setPlaying(false);
     setTime(0);
   };
-  const addProcess = (app: string, arrival: number, burst: number) => {
+  const load = (list: PriorityProcess[]) => {
+    setProcesses(list);
+    restart();
+  };
+  const setAlgorithm = (a: Algorithm) => {
+    setAlgorithmState(a);
+    restart();
+  };
+  const setQuantum = (q: number) => {
+    setQuantumState(Number.isFinite(q) && q > 0 ? Math.floor(q) : DEFAULT_QUANTUM);
+    restart();
+  };
+  const addProcess = (app: string, arrival: number, burst: number, priority = DEFAULT_PRIORITY) => {
     if (processes.length >= MAX_PROCESSES) return;
     const maxId = Math.max(0, ...processes.map((p) => parseInt(p.pid.slice(1), 10)));
-    load([...processes, { pid: `P${maxId + 1}`, app, arrival, burst }]);
+    load([...processes, { pid: `P${maxId + 1}`, app, arrival, burst, priority }]);
   };
   const removeProcess = (pid: string) => load(processes.filter((p) => p.pid !== pid));
   const clear = () => load([]);
@@ -90,13 +152,15 @@ export function useSimulation() {
         app: pool[i % pool.length].name,
         arrival: Math.floor(Math.random() * 11), // 0..10
         burst: 1 + Math.floor(Math.random() * 8), // 1..8
+        priority: 1 + Math.floor(Math.random() * 5), // 1..5
       })),
     );
   };
-  const loadPreset = (id: string) => load(PRESETS.find((p) => p.id === id)?.processes ?? []);
+  const loadPreset = (id: string) => load(withPriority(PRESETS.find((p) => p.id === id)?.processes ?? []));
 
   return {
-    processes, segments, results, snap, events, appOf, metrics,
+    processes, segments, results, snap, events, readyQueue, appOf, metrics,
+    algorithm, setAlgorithm, quantum, setQuantum,
     time, totalTime, finished, playing, speedMs, setSpeedMs, hoverPid, setHoverPid,
     seek, reset, back, next, toEnd, togglePlay,
     addProcess, removeProcess, clear, randomize, loadPreset,
