@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { computeFCFS, eventsUpTo, snapshotAt, type Process } from "./fcfs";
 import { computePriorityPreemptive, type PriorityProcess } from "./prepriority";
 import { computeRoundRobin, DEFAULT_QUANTUM } from "./roundrobin";
+import { computeLJF } from "./ljf";
+import { computeHRRN } from "./hrrn";
+import { computeLRTF } from "./lrtf";
 import { eventsFromSegments, readyQueueAt, snapshotFromSegments } from "./timeline";
 import { APPS, appByName, type AppInfo } from "./apps";
 import { PRESETS } from "./presets";
@@ -16,8 +19,15 @@ export const SPEEDS = [
 
 export const MAX_PROCESSES = 10;
 
-export const ALGORITHMS = ["FCFS", "Round Robin", "Priority"] as const;
+export const ALGORITHMS = ["FCFS", "Round Robin", "Priority", "LJF", "HRRN", "LRTF"] as const;
 export type Algorithm = (typeof ALGORITHMS)[number];
+
+// Extra-credit algorithms, listed under "Other" in the top bar
+export const OTHER_ALGORITHMS: { id: Algorithm; name: string }[] = [
+  { id: "LJF", name: "Longest Job First" },
+  { id: "HRRN", name: "Highest Response Ratio Next" },
+  { id: "LRTF", name: "Longest Remaining Time First" },
+];
 
 export const DEFAULT_PRIORITY = 1;
 
@@ -25,6 +35,9 @@ const INTERRUPTED_TEXT: Record<Algorithm, string> = {
   FCFS: "",
   "Round Robin": "uses up its time slice and goes to the back of the ready queue",
   Priority: "is preempted by a higher-priority process and returns to the ready queue",
+  LJF: "",
+  HRRN: "",
+  LRTF: "is overtaken by a process with more time left and returns to the ready queue",
 };
 
 const withPriority = (list: Process[]): PriorityProcess[] =>
@@ -43,6 +56,9 @@ export function useSimulation() {
   const { segments, results, totalTime } = useMemo(() => {
     if (algorithm === "Round Robin") return computeRoundRobin(processes, quantum);
     if (algorithm === "Priority") return computePriorityPreemptive(processes);
+    if (algorithm === "LJF") return computeLJF(processes);
+    if (algorithm === "HRRN") return computeHRRN(processes);
+    if (algorithm === "LRTF") return computeLRTF(processes);
     return computeFCFS(processes);
   }, [algorithm, processes, quantum]);
 
