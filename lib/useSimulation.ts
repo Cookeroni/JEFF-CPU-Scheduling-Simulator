@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { computeFCFS, eventsUpTo, snapshotAt, type Process } from "./fcfs";
-import { computePriorityPreemptive, type PriorityProcess } from "./prepriority";
+import { computePriority, type PriorityProcess } from "./priority";
+//import { computePriorityPreemptive, type prempPriorityProcess } from "./prepriority";
 import { computeRoundRobin, DEFAULT_QUANTUM } from "./roundrobin";
 import { computeLJF } from "./ljf";
 import { computeHRRN } from "./hrrn";
@@ -35,12 +36,24 @@ export const OTHER_ALGORITHMS: { id: Algorithm; name: string }[] = [
 
 export const DEFAULT_PRIORITY = 1;
 
+// The priority below is preemptive
+// const INTERRUPTED_TEXT: Record<Algorithm, string> = {
+//   FCFS: "",
+//   SJF:"",
+//   SRTF: "is preempted by a process with less time left and returns to the ready queue",
+//   "Round Robin": "uses up its time slice and goes to the back of the ready queue",
+//   Priority: "is preempted by a higher-priority process and returns to the ready queue",
+//   LJF: "",
+//   HRRN: "",
+//   LRTF: "is overtaken by a process with more time left and returns to the ready queue",
+// };
+
 const INTERRUPTED_TEXT: Record<Algorithm, string> = {
   FCFS: "",
   SJF:"",
   SRTF: "is preempted by a process with less time left and returns to the ready queue",
   "Round Robin": "uses up its time slice and goes to the back of the ready queue",
-  Priority: "is preempted by a higher-priority process and returns to the ready queue",
+  Priority: "",
   LJF: "",
   HRRN: "",
   LRTF: "is overtaken by a process with more time left and returns to the ready queue",
@@ -63,7 +76,8 @@ export function useSimulation() {
     if (algorithm === "SJF") return computeSJF(processes);
     if (algorithm === "SRTF") return computeSRTF(processes);
     if (algorithm === "Round Robin") return computeRoundRobin(processes, quantum);
-    if (algorithm === "Priority") return computePriorityPreemptive(processes);
+    //if (algorithm === "Priority") return computePriorityPreemptive(processes);
+    if (algorithm === "Priority") return computePriority(processes);
     if (algorithm === "LJF") return computeLJF(processes);
     if (algorithm === "HRRN") return computeHRRN(processes);
     if (algorithm === "LRTF") return computeLRTF(processes);
