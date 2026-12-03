@@ -4,13 +4,15 @@
 
 > Platform: **Web Application** (Next.js + React + TypeScript + Tailwind CSS)
 
+[Live Website](https://jeffcpuschedulingsimulator.vercel.app/)
+
 ---
 
 ## Features
 
 | Area | What it does |
 | --- | --- |
-| **Scheduling algorithms** | Working: **FCFS**, **Round Robin** (user-set time quantum), **Priority** (preemptive), and under **Other**: **LJF**, **HRRN** and **LRTF**. SJF and SRTF show as *SOON* in the top bar until their assigned members add them. |
+| **Scheduling algorithms** | Working: **FCFS**, **Round Robin** (user-set time quantum), **Priority** (Non-preemptive), and under **Other**: **LJF**, **HRRN** and **LRTF**. SJF and SRTF show as *SOON* in the top bar until their assigned members add them. |
 | **Processes** | 1 to 10 processes, each with a whole-number Arrival Time (≥ 0), Burst Time (≥ 1) and, for Priority, a Priority (≥ 1, lower number = higher priority). Add them one by one, generate random ones, or load a preset scenario. |
 | **Input validation** | Empty, negative, decimal, non-numeric, zero-burst, zero-priority and zero-quantum inputs are rejected with a clear red message under the field. Nothing is silently "fixed", and the app never crashes on bad input. |
 | **Gantt chart** | Shows which process ran in each time unit, including **Idle** CPU blocks when no process has arrived yet. |
@@ -126,7 +128,7 @@ docs/           extra documentation and screenshots
 
 | Member | Part |
 | --- | --- |
-| Caguin, Aaron Benedict | Round Robin, Preemptive Priority |
+| Caguin, Aaron Benedict | Round Robin, Extra Algorithms(LJF,HRRN,LRTF) |
 | Cerenio, Lance Geo | FCFS |
 | Garrote, Reve Geormin | SRTF |
 | Padal, Frenzter | Bonus Features & Docs: input validation, Export CSV, automated tests, README / user guide |
