@@ -1,3 +1,5 @@
+// Highest Response Ratio Next
+
 import type { Process, ProcessResult, Segment } from "./fcfs";
 
 const pidNumber = (pid: string) => parseInt(pid.replace(/\D/g, ""), 10) || 0;
