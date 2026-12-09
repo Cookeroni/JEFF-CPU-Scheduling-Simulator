@@ -2,6 +2,7 @@
 // Input validation for the simulator (Frenzter Padal — Bonus Features & Docs).
 // Pure functions, no React, so every form and every algorithm can share the same rules
 // and they can be tested with `npm test`.
+import type { PriorityProcess } from "./priority";
 
 /** The limits from the project spec. */
 export const LIMITS = {
@@ -65,4 +66,30 @@ export function isValidProcessInput(arrival: number, burst: number, priority?: n
     whole(burst, LIMITS.minBurst) &&
     (priority === undefined || whole(priority, LIMITS.minPriority))
   );
+}
+
+/** New numbers for a process that is edited in place in the Process Table. */
+export type ProcessChanges = { arrival: number; burst: number; priority?: number };
+
+/**
+ * Editing a process that is already in the table, so the user does not have to delete and
+ * re-add it to fix a typo. Only the numbers can change: the ID (P1, P2, ...), the app and the
+ * process's place in the list stay the same. (The Process Table shows rows in the order the
+ * selected algorithm runs them, so an edited row can move on screen.)
+ *
+ * Returns a NEW list with `pid` updated, or null when nothing should change (unknown pid or an
+ * invalid value). The original list is never modified. Leave `priority` out to keep the current one.
+ */
+export function applyProcessEdit(
+  processes: PriorityProcess[],
+  pid: string,
+  changes: ProcessChanges,
+): PriorityProcess[] | null {
+  const current = processes.find((p) => p.pid === pid);
+  if (!current) return null;
+
+  const priority = changes.priority ?? current.priority;
+  if (!isValidProcessInput(changes.arrival, changes.burst, priority)) return null; // safety net
+
+  return processes.map((p) => (p.pid === pid ? { ...p, arrival: changes.arrival, burst: changes.burst, priority } : p));
 }

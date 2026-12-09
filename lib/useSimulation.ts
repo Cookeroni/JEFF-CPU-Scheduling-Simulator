@@ -13,7 +13,8 @@ import { computeSRTF } from "./srtf";
 import { eventsFromSegments, readyQueueAt, snapshotFromSegments } from "./timeline";
 import { APPS, appByName, type AppInfo } from "./apps";
 import { PRESETS } from "./presets";
-import { isValidProcessInput } from "./validation";
+// import { isValidProcessInput } from "./validation";
+import { applyProcessEdit, isValidProcessInput, type ProcessChanges } from "./validation";
 
 export const SPEEDS = [
   { label: "0.5×", ms: 1600 },
@@ -165,6 +166,12 @@ export function useSimulation() {
     load([...processes, { pid: `P${maxId + 1}`, app, arrival, burst, priority }]);
   };
   const removeProcess = (pid: string) => load(processes.filter((p) => p.pid !== pid));
+  const updateProcess = (pid: string, changes: ProcessChanges) => {
+  const next = applyProcessEdit(processes, pid, changes);
+    if (!next) return false;
+    load(next); // like add/remove, an edit restarts the run from t = 0
+    return true;
+  };
   const clear = () => load([]);
   const randomize = (count: number) => {
     const n = Math.max(1, Math.min(10, count));
@@ -186,7 +193,7 @@ export function useSimulation() {
     algorithm, setAlgorithm, quantum, setQuantum,
     time, totalTime, finished, playing, speedMs, setSpeedMs, hoverPid, setHoverPid,
     seek, reset, back, next, toEnd, togglePlay,
-    addProcess, removeProcess, clear, randomize, loadPreset,
+    addProcess, removeProcess, updateProcess,clear, randomize, loadPreset,
   };
 }
 
