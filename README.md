@@ -6,6 +6,9 @@
 
 [Live Website](https://jeffcpuschedulingsimulator.vercel.app/)
 
+![Website screenshot](./assets/Snapshot.png)
+
+
 ---
 
 ## Features
