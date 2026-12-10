@@ -112,6 +112,7 @@ export function useSimulation() {
     return {
       avgWait: n ? sum("waiting") / n : 0,
       avgTurnaround: n ? sum("turnaround") / n : 0,
+      avgResponse: n ? results.reduce((s, r) => s + (r.start - r.arrival), 0) / n : 0,
       utilization: totalTime ? (busy / totalTime) * 100 : 0,
       throughput: totalTime ? n / totalTime : 0,
     };

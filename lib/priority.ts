@@ -1,4 +1,3 @@
-// lib/priority.ts
 // Priority scheduling (NON-preemptive). Pure logic, no React, so it is easy to test.
 //
 // Rule: whenever the CPU becomes free, pick the READY process with the highest priority

@@ -1,3 +1,5 @@
+// Preemptive Priority
+
 import type { Process, ProcessResult, Segment } from "./fcfs";
 
 export const LOWER_NUMBER_IS_HIGHER_PRIORITY = true;

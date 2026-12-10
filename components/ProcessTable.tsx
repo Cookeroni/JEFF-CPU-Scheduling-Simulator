@@ -87,6 +87,7 @@ export default function ProcessTable({ sim }: { sim: Sim }) {
     "Completion",
     "Waiting",
     "Turnaround",
+    "Response",
     "",
   ];
 
@@ -151,6 +152,8 @@ export default function ProcessTable({ sim }: { sim: Sim }) {
                   <td>{done ? p.finish : "-"}</td>
                   <td>{done ? p.waiting : "-"}</td>
                   <td>{done ? p.turnaround : "-"}</td>
+                  {/* Known as soon as the process first gets the CPU: Start - Arrival */}
+                  <td>{time >= p.start ? p.start - p.arrival : "-"}</td>
                   <td className="whitespace-nowrap px-2">
                     {editing ? (
                       <>
@@ -196,7 +199,8 @@ export default function ProcessTable({ sim }: { sim: Sim }) {
         {finished ? (
           <p className="text-sm">
             Average waiting time: <b>{metrics.avgWait.toFixed(2)}</b> &nbsp;|&nbsp; Average turnaround time:{" "}
-            <b>{metrics.avgTurnaround.toFixed(2)}</b>
+            <b>{metrics.avgTurnaround.toFixed(2)}</b> &nbsp;|&nbsp; Average response time:{" "}
+            <b>{metrics.avgResponse.toFixed(2)}</b>
           </p>
         ) : (
           <p className="text-xs text-muted">Run the simulation to the end to see averages and export results.</p>
