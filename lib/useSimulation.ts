@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { computeFCFS, eventsUpTo, snapshotAt, type Process } from "./fcfs";
 import { computePriority, type PriorityProcess } from "./priority";
-//import { computePriorityPreemptive, type prempPriorityProcess } from "./prepriority";
+import { computePriorityPreemptive } from "./prepriority";
 import { computeRoundRobin, DEFAULT_QUANTUM } from "./roundrobin";
 import { computeLJF } from "./ljf";
 import { computeHRRN } from "./hrrn";
@@ -25,7 +25,17 @@ export const SPEEDS = [
 export const MAX_PROCESSES = 10;
 
 //export const ALGORITHMS = ["FCFS", "Round Robin", "Priority", "LJF", "HRRN", "LRTF"] as const;
-export const ALGORITHMS = ["FCFS", "SJF", "SRTF", "Round Robin", "Priority", "LJF", "HRRN", "LRTF"] as const;
+export const ALGORITHMS = [
+  "FCFS",
+  "SJF",
+  "SRTF",
+  "Round Robin",
+  "Priority (Non-preemptive)",
+  "Priority (Preemptive)",
+  "LJF",
+  "HRRN",
+  "LRTF",
+] as const;
 export type Algorithm = (typeof ALGORITHMS)[number];
 
 // Extra-credit algorithms, listed under "Other" in the top bar
@@ -34,6 +44,15 @@ export const OTHER_ALGORITHMS: { id: Algorithm; name: string }[] = [
   { id: "HRRN", name: "Highest Response Ratio Next" },
   { id: "LRTF", name: "Longest Remaining Time First" },
 ];
+
+// The two Priority variants, chosen from the "Priority" dropdown in the top bar
+export const PRIORITY_ALGORITHMS: { id: Algorithm; name: string; hint: string }[] = [
+  { id: "Priority (Non-preemptive)", name: "Non-preemptive", hint: "Runs to completion, no interruptions" },
+  { id: "Priority (Preemptive)", name: "Preemptive", hint: "A higher-priority arrival interrupts it" },
+];
+
+/** True for both Priority variants: they share the Priority input, the Priority column and the CSV column. */
+export const isPriorityAlgorithm = (a: Algorithm) => PRIORITY_ALGORITHMS.some((p) => p.id === a);
 
 export const DEFAULT_PRIORITY = 1;
 
@@ -54,7 +73,8 @@ const INTERRUPTED_TEXT: Record<Algorithm, string> = {
   SJF:"",
   SRTF: "is preempted by a process with less time left and returns to the ready queue",
   "Round Robin": "uses up its time slice and goes to the back of the ready queue",
-  Priority: "",
+  "Priority (Non-preemptive)": "",
+  "Priority (Preemptive)": "is preempted by a higher-priority process and returns to the ready queue",
   LJF: "",
   HRRN: "",
   LRTF: "is overtaken by a process with more time left and returns to the ready queue",
@@ -77,8 +97,8 @@ export function useSimulation() {
     if (algorithm === "SJF") return computeSJF(processes);
     if (algorithm === "SRTF") return computeSRTF(processes);
     if (algorithm === "Round Robin") return computeRoundRobin(processes, quantum);
-    //if (algorithm === "Priority") return computePriorityPreemptive(processes);
-    if (algorithm === "Priority") return computePriority(processes);
+    if (algorithm === "Priority (Non-preemptive)") return computePriority(processes);
+    if (algorithm === "Priority (Preemptive)") return computePriorityPreemptive(processes);
     if (algorithm === "LJF") return computeLJF(processes);
     if (algorithm === "HRRN") return computeHRRN(processes);
     if (algorithm === "LRTF") return computeLRTF(processes);

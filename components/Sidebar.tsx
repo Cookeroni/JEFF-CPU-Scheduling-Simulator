@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Shuffle, Trash2 } from "lucide-react";
 import { APPS } from "../lib/apps";
 import { PRESETS } from "../lib/presets";
-import { DEFAULT_PRIORITY, MAX_PROCESSES, type Sim } from "../lib/useSimulation";
+import { isPriorityAlgorithm, DEFAULT_PRIORITY, MAX_PROCESSES, type Sim } from "../lib/useSimulation";
 import {
   validateArrival,
   validateBurst,
@@ -39,7 +39,8 @@ export default function Sidebar({ sim }: { sim: Sim }) {
   const [countText, setCountText] = useState("5");
   const [quantumText, setQuantumText] = useState(String(sim.quantum));
   const full = sim.processes.length >= MAX_PROCESSES;
-  const usesPriority = sim.algorithm === "Priority";
+  //const usesPriority = sim.algorithm === "Priority";
+  const usesPriority = isPriorityAlgorithm(sim.algorithm);
 
   const arrival = validateArrival(arrivalText);
   const burst = validateBurst(burstText);

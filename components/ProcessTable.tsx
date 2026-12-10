@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Download, Pencil, Trash2 } from "lucide-react";
+import { isPriorityAlgorithm } from "../lib/useSimulation";
 import type { Sim } from "../lib/useSimulation";
 import { validateArrival, validateBurst, validatePriority, type FieldResult } from "../lib/validation";
 import { downloadCsv, resultsToCsv } from "../lib/exportCsv";
@@ -13,7 +14,8 @@ const cellError = "mx-auto mt-1 block max-w-[9rem] text-xs font-normal text-red-
 
 export default function ProcessTable({ sim }: { sim: Sim }) {
   const { snap, time, appOf, hoverPid, setHoverPid, removeProcess, finished, metrics, results, algorithm } = sim;
-  const showPriority = sim.algorithm === "Priority";
+  // const showPriority = sim.algorithm === "Priority";
+  const showPriority = isPriorityAlgorithm(sim.algorithm);
   const priorityOf = Object.fromEntries(sim.processes.map((p) => [p.pid, p.priority]));
 
   // Which row is being edited, plus what the user has typed so far. The draft remembers the process

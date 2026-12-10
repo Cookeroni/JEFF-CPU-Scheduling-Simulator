@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, CircleHelp, Moon, PlaneTakeoff, Sun } from "lucide-react";
-import { ALGORITHMS, OTHER_ALGORITHMS, type Algorithm, type Sim } from "../lib/useSimulation";
+import { ALGORITHMS, OTHER_ALGORITHMS, PRIORITY_ALGORITHMS, type Algorithm, type Sim } from "../lib/useSimulation";
 
-const ALGOS = ["FCFS", "SJF", "SRTF", "Round Robin", "Priority"];
+// Plain buttons. Priority and Other are dropdowns (see AlgorithmMenu below).
+const ALGOS = ["FCFS", "SJF", "SRTF", "Round Robin"];
 const SHORTCUTS = [
   ["Space", "Play / pause"],
   ["← →", "Step back / forward"],
@@ -34,11 +35,23 @@ function toggleTheme() {
 
 const isReady = (name: string): name is Algorithm => (ALGORITHMS as readonly string[]).includes(name);
 
-/* ---------- "Other" dropdown for the extra-credit algorithms ---------- */
-function OtherMenu({ sim }: { sim: Sim }) {
+/* ---------- dropdown used for "Priority" (two variants) and "Other" (extra-credit algorithms) ---------- */
+type MenuOption = { id: Algorithm; name: string; hint?: string; chip?: string };
+
+function AlgorithmMenu({
+  sim,
+  heading,
+  options,
+  renderLabel,
+}: {
+  sim: Sim;
+  heading: string;
+  options: MenuOption[];
+  renderLabel: (active: MenuOption | undefined) => ReactNode; // what the button shows
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const active = OTHER_ALGORITHMS.find((a) => a.id === sim.algorithm);
+  const active = options.find((a) => a.id === sim.algorithm);
 
   // close when clicking anywhere else or pressing Escape
   useEffect(() => {
@@ -56,7 +69,7 @@ function OtherMenu({ sim }: { sim: Sim }) {
   }, [open]);
 
   return (
-    <div ref={ref} className="relative shrink-0">
+    <div ref={ref} className="relative shrink-0 max-sm:static">
       <button
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
@@ -65,19 +78,22 @@ function OtherMenu({ sim }: { sim: Sim }) {
           active ? "bg-accent text-accent-fg shadow-sm" : "text-muted hover:text-fg"
         }`}
       >
-        {active ? active.id : "Other"}
+        {renderLabel(active)}
         <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div role="menu" className="absolute right-0 top-10 z-40 w-64 rounded-xl sm:w-72 border border-line bg-surface p-1 shadow-xl">
-          <div className="px-2 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Other algorithms
-          </div>
-          {OTHER_ALGORITHMS.map((a) => (
+        <div
+          role="menu"
+          // phones: span the switcher row (wrapper is static there) so the panel can never be cut off
+          className="absolute right-0 top-10 z-40 w-64 rounded-xl sm:w-72 border border-line bg-surface p-1 shadow-xl max-sm:inset-x-0 max-sm:top-full max-sm:mt-2 max-sm:w-auto"
+        >
+          <div className="px-2 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">{heading}</div>
+          {options.map((a) => (
             <button
               key={a.id}
               role="menuitem"
+              aria-current={sim.algorithm === a.id ? "true" : undefined}
               onClick={() => {
                 sim.setAlgorithm(a.id);
                 setOpen(false);
@@ -86,8 +102,11 @@ function OtherMenu({ sim }: { sim: Sim }) {
                 sim.algorithm === a.id ? "font-semibold" : ""
               }`}
             >
-              <span>{a.name}</span>
-              <span className="rounded bg-surface2 px-1.5 py-0.5 font-mono text-[11px] text-muted">{a.id}</span>
+              <span>
+                {a.name}
+                {a.hint && <span className="block text-xs font-normal text-muted">{a.hint}</span>}
+              </span>
+              {a.chip && <span className="rounded bg-surface2 px-1.5 py-0.5 font-mono text-[11px] text-muted">{a.chip}</span>}
             </button>
           ))}
         </div>
@@ -96,11 +115,16 @@ function OtherMenu({ sim }: { sim: Sim }) {
   );
 }
 
+// "Priority": pick Non-preemptive or Preemptive. The button keeps the name and shows the chosen variant on wide screens.
+const PRIORITY_OPTIONS: MenuOption[] = PRIORITY_ALGORITHMS;
+// "Other": the extra-credit algorithms, shown with their short names
+const OTHER_OPTIONS: MenuOption[] = OTHER_ALGORITHMS.map((a) => ({ ...a, chip: a.id }));
+
 export default function TopBar({ sim }: { sim: Sim }) {
   const [helpOpen, setHelpOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b border-line bg-surface/80 px-4 backdrop-blur-md">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b border-line bg-surface/80 px-4 backdrop-blur-md max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-2 max-sm:py-2">
       <div className="flex items-center gap-2">
         <span className="grid size-8 place-items-center rounded-lg bg-accent text-accent-fg shadow-sm">
           <PlaneTakeoff className="size-4" />
@@ -112,7 +136,7 @@ export default function TopBar({ sim }: { sim: Sim }) {
       </div>
 
       {/* algorithm switcher */}
-      <div className="mx-auto flex min-w-0 items-center gap-1 rounded-xl bg-surface2 p-1 text-sm">
+      <div className="mx-auto flex min-w-0 items-center gap-1 rounded-xl bg-surface2 p-1 text-sm relative max-sm:order-last max-sm:mx-0 max-sm:w-full">
         <nav className="flex min-w-0 gap-1 overflow-x-auto">
           {ALGOS.map((name) =>
             isReady(name) ? (
@@ -139,10 +163,23 @@ export default function TopBar({ sim }: { sim: Sim }) {
             ),
           )}
         </nav>
-        <OtherMenu sim={sim} />
+        <AlgorithmMenu
+          sim={sim}
+          heading="Priority variant"
+          options={PRIORITY_OPTIONS}
+          renderLabel={(active) => (
+            <>
+              Priority
+              {active && (
+                <span className="hidden rounded bg-accent-fg/10 px-1.5 py-0.5 text-[11px] font-semibold xl:inline">{active.name}</span>
+              )}
+            </>
+          )}
+        />
+        <AlgorithmMenu sim={sim} heading="Other algorithms" options={OTHER_OPTIONS} renderLabel={(active) => active?.id ?? "Other"} />
       </div>
 
-      <div className="relative flex items-center gap-1">
+      <div className="relative flex items-center gap-1 max-sm:ml-auto">
         <button className={iconBtn} aria-label="Help and shortcuts" onClick={() => setHelpOpen((o) => !o)}>
           <CircleHelp className="size-5" />
         </button>
